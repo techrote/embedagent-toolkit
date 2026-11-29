@@ -230,8 +230,12 @@ def execute(registry, manifest, artifacts, root, adapter=None, clock=time.monoto
                     code, reason = RECOVERY if owned_markers else FAILED, "cleanup failed"
                 if code == OK:
                     # Persist terminal success before clearing intent markers.
-                    write_new(attempt / "complete.json", {"mode": "MOCK", "physical_acceptance": "NOT_RUN",
-                                                           "steps": len(rows), "cleanup": cleanup})
+                    write_new(attempt / "complete.json", {"schema": SCHEMA, "version": VERSION,
+                                                           "mode": "MOCK", "physical_acceptance": "NOT_RUN",
+                                                           "owner_acceptance": "NOT_RUN", "source": project["source"],
+                                                           "build_version": project["build_version"],
+                                                           "manifest_sha256": digest(manifest), "exit_code": OK,
+                                                           "stages": rows, "cleanup": cleanup})
                     for path in owned_markers:
                         path.unlink()
     except Busy:

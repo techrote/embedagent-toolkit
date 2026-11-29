@@ -1,6 +1,6 @@
 # BOARDCTL-ORCHESTRATION-001 — mock-only host transaction v1
 
-**Draft/HOLD.** References #5–#8. Inherited #21 at `cae7dad3714806e55dce066cff9483cb4791ef68`; #19 at `76eefb74f7be379515f6f897a56f7bc01234e2c0`. Read-only HWLAB #20 at `586fa5ed3ec67f1d8a671474314a2e7f18055c2c`. The existing diagnostic CLI, shared serial protocol, physical firmware, USB packaging and HWLAB source remain unchanged. No physical authorization, GPIO actuation or physical evidence exists here.
+**Draft/HOLD.** References #5–#8. Inherited #21 at `cae7dad3714806e55dce066cff9483cb4791ef68`; #19 at `76eefb74f7be379515f6f897a56f7bc01234e2c0`. Reconciled the non-overlapping USB recovery delta at #21 `88109f1d855182a2433a05dbf4e86480ba7c9130`. Read-only HWLAB #20 at `586fa5ed3ec67f1d8a671474314a2e7f18055c2c`. The existing diagnostic CLI, shared serial protocol, physical firmware, USB packaging and HWLAB source remain unchanged. No physical authorization, GPIO actuation or physical evidence exists here.
 
 ## Run it
 

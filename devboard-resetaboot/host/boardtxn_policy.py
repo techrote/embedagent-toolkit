@@ -118,7 +118,7 @@ def validate_registry(r):
                 and app["device_key"] == rom["device_key"], "unreviewed ROM/application binding")
         require(sup["topology"].casefold() != app["topology"].casefold()
                 and sup["device_key"].casefold() != app["device_key"].casefold()
-                and (sup["serial"] is None or all(sup["serial"] != x["serial"] for x in (app, rom))),
+                and (sup["serial"] is None or all(x["serial"] is None or sup["serial"].casefold() != x["serial"].casefold() for x in (app, rom))),
                 "supervisor cannot be its own target")
         keys = {("topology", app["topology"].casefold()), ("device", app["device_key"].casefold())}
         keys |= {("serial", x["serial"].casefold()) for x in (app, rom) if x["serial"] is not None}
@@ -129,7 +129,7 @@ def validate_registry(r):
             keys.add(("serial", sup["serial"].casefold()))
         require(not used.intersection(keys), "ambiguous or reused device binding")
         used.update(keys)
-        require(t["flash_size"] == 4 * 1024 * 1024, "unsupported mock flash profile")
+        require(type(t["flash_size"]) is int and t["flash_size"] == 4 * 1024 * 1024, "unsupported mock flash profile")
         require(type(t["operations"]) is list and t["operations"] == list(STAGES),
                 "explicit operation authorization required")
         require(type(t["projects"]) is list and 1 <= len(t["projects"]) <= 16, "no approved projects")
