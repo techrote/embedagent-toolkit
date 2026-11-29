@@ -180,6 +180,10 @@ def verify_artifact(c, filename):
                 r.get("no_psram") is True, "target receipt identity mismatch")
         require(member("idf-commit.txt").decode("ascii").strip() == c["source"]["idf_commit"],
                 "ESP-IDF commit mismatch")
+        require(member("source.txt").decode("ascii").strip() == c["source"]["sha"], "source receipt mismatch")
+        require(r.get("flash_settings") == {"flash_mode":"dio","flash_size":"4MB","flash_freq":"80m"} and
+                r.get("write_flash_args") == ["--flash_mode","dio","--flash_size","4MB","--flash_freq","80m"],
+                "flash settings mismatch")
         flash = r.get("flash_tuple")
         require(isinstance(flash, list) and len(flash) == 3, "unexpected flash tuple")
         observed = []
@@ -322,7 +326,7 @@ class Lease:
             self.held = False
 
 def new_attempt(parent):
-    parent = Path(parent)
+    parent = Path(parent).resolve()
     parent.mkdir(parents=True, exist_ok=True)
     root = parent / ("attempt-" + uuid.uuid4().hex)
     root.mkdir(mode=0o700)
@@ -347,7 +351,7 @@ def run(c, adapter, parent):
                     require(status in OUTCOMES and evidence in EVIDENCE, "invalid adapter receipt")
                     require(adapter.mode != "mock" or evidence == "MOCK", "mock evidence escalation")
                     require(adapter.mode != "live" or evidence != "MOCK", "live mock substitution")
-                except Exception as e:
+                except (Exception, KeyboardInterrupt) as e:
                     status, evidence, data = "FAIL", "MOCK" if adapter.mode == "mock" else "NOT_RUN", {
                         "error": type(e).__name__, "reason": str(e)[:1000]}
                 failed = status in ("FAIL", "BLOCKED")
@@ -396,6 +400,20 @@ def replay(root):
                     (row["outcome"] != "PASS" or row["evidence"] == "MOCK"), "mock evidence escalation")
         else:
             require(row["evidence"] != "MOCK", "live mock substitution")
+        if row["outcome"] == "PASS" and s["action"] in ("capture", "endurance"):
+            require("media" in row["data"], "capture PASS missing media")
+        if r["mode"] == "live" and s["action"] == "manual":
+            require(row["outcome"] != "PASS", "manual physical gate cannot pass automatically")
+        if r["mode"] == "live" and row["outcome"] == "PASS":
+            expected = {"artifact":"HOST_ARTIFACT", "inventory":"HOST_INVENTORY", "command":"APPLICATION_WITNESS",
+                        "capture":"AUDIO_CAPTURE", "endurance":"AUDIO_CAPTURE"}
+            require(row["evidence"] == expected.get(s["action"]), "wrong live evidence class")
+            if s["action"] == "command":
+                require(row["data"]["command"] == s["command"] and row["data"]["outcome"] == s["expect"],
+                        "command receipt mismatch")
+            if s["action"] in ("capture", "endurance"):
+                require(row["data"]["recorder_receipt"] == s["id"]+".receipt.json" and
+                        row["data"]["recorder_receipt"] in r["files"], "capture receipt missing")
         if "media" in row["data"]:
             name = row["data"]["media"]
             require(name == s["id"]+".wav" and name in r["files"] and
