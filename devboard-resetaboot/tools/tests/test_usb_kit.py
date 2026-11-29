@@ -37,7 +37,9 @@ class KitTests(unittest.TestCase):
                      "flash_settings": {"flash_mode": "dio", "flash_size": "4MB", "flash_freq": "80m"},
                      "write_flash_args": args}
         (fw / "flasher_args.json").write_text(json.dumps(self.meta))
-        (fw / "flash_args").write_text(" ".join(args) + "\n" +
+        # IDF writes flash_args and JSON in different option orders.
+        reordered = args[:2] + args[4:6] + args[2:4]
+        (fw / "flash_args").write_text(" ".join(reordered) + "\n" +
                                         "\n".join(f"{a} {p}" for a,p in mapping.items()))
         (fw / "idf-version.txt").write_text("ESP-IDF v5.4.2")
         (fw / "esptool-version.txt").write_text("esptool.py v4.9.0")

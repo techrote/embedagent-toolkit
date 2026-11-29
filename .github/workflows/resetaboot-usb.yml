@@ -77,6 +77,7 @@ jobs:
             stat -c '%A %U:%G %n' "$build/$file"
             test -r "$build/$file"
           done
+          cat "$build/flash_args" "$build/flasher_args.json"
           python devboard-resetaboot/tools/usb_kit.py stage "$build" "$RUNNER_TEMP/resetaboot-firmware" "$SOURCE_SHA" "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:

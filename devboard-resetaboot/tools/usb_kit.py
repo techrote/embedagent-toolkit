@@ -52,7 +52,10 @@ def firmware_identity(fw):
             {"--flash_mode": settings["flash_mode"], "--flash_size": settings["flash_size"],
              "--flash_freq": settings["flash_freq"]}, "flash settings mismatch")
     tokens = shlex.split((fw / "flash_args").read_text(encoding="utf-8"))
-    require(tokens[:len(args)] == args, "flash_args options mismatch")
+    options = tokens[:len(args)]
+    require(len(options) == len(args) and len(set(options[::2])) == len(args)//2 and
+            dict(zip(options[::2], options[1::2])) == dict(zip(args[::2], args[1::2])),
+            "flash_args options mismatch")
     tail = tokens[len(args):]
     require(len(tail) == 2 * len(files) and dict(zip(tail[::2], tail[1::2])) == files,
             "flash_args file mapping mismatch")
