@@ -1,0 +1,7 @@
+.venv*/
+build/
+sdkconfig
+sdkconfig.old
+__pycache__/
+*.egg-info/
+dist/
