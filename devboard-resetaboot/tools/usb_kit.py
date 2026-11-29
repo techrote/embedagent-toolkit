@@ -121,6 +121,8 @@ def verify(root, expected_source=None):
         require(digest(safe(root, name)) == hash_, "checksum mismatch: " + name)
         records[name] = hash_
     require(set(records) == set(files(root)) - {"SHA256SUMS"}, "unlisted/missing package files")
+    require(manifest["wheelhouse"] == sorted(p.name for p in (root / "wheels").glob("*.whl")),
+            "wheelhouse manifest mismatch")
     require(any(p.startswith("wheels/resetaboot_boardctl-") and p.endswith(".whl") for p in records),
             "missing host wheel")
     require(any(p.startswith("wheels/pyserial-3.5-") for p in records), "missing pyserial wheel")

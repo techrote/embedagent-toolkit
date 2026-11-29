@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+sys.dont_write_bytecode = True  # the extracted kit is immutable
 from usb_kit import verify
 
 def main():
@@ -15,6 +16,8 @@ def main():
     if args.output.exists():
         p.error("refuse to overwrite local evidence")
     root = Path(__file__).resolve().parent
+    if args.output.resolve().is_relative_to(root):
+        p.error('receipt output must be outside the verified kit')
     manifest = verify(root)
     common = ["--port", args.port, "--expect-id", args.expect_id,
               "--expect-build", manifest["hello_build"], "--json"]
