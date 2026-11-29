@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "mode": "UNCOMMISSIONED",
+  "targets": {
+    "replace-with-reviewed-alias": {
+      "model": null,
+      "revision": null,
+      "commissioned": false,
+      "owner_reviewed": false,
+      "supervisor": {
+        "identity": {
+          "topology": null,
+          "vid": null,
+          "pid": null,
+          "serial": null,
+          "device_key": null
+        },
+        "build": null,
+        "profile": null,
+        "channel": null,
+        "gpio_control": false
+      },
+      "app": {
+        "topology": null,
+        "vid": null,
+        "pid": null,
+        "serial": null,
+        "device_key": null
+      },
+      "rom": {
+        "topology": null,
+        "vid": null,
+        "pid": null,
+        "serial": null,
+        "device_key": null
+      },
+      "flash_size": null,
+      "operations": [],
+      "projects": []
+    }
+  }
+}
