@@ -22,6 +22,8 @@ public:
         buffer_[used_++] = static_cast<char>(byte);
         return Outcome::pending;
     }
+    bool in_progress() const { return used_ != 0 || bad_ || cr_; }
+    void discard_until_lf() { if (in_progress()) bad_ = true; }
     void reset() { used_ = 0; bad_ = false; cr_ = false; }
 private:
     std::array<char,max_frame> buffer_{};

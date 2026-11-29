@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+import secrets
 import sys
 import time
 
@@ -32,6 +33,11 @@ def decode(raw):
         raise ProtocolError("malformed receipt") from exc
     if not isinstance(value, dict):
         raise ProtocolError("receipt must be an object")
+    keys = {"v", "supervisor", "session", "build", "profile", "id", "channel", "result",
+            "terminal", "evidence", "high_water", "enabled_mask", "active_id",
+            "gpio_control", "reset_asserted", "boot_asserted"}
+    if set(value) != keys:
+        raise ProtocolError("unexpected receipt schema")
     for key, pattern in (("supervisor", r"[0-9a-f]{12}"), ("session", r"[0-9a-f]{16}"),
                          ("build", r"[0-9a-f]{64}")):
         if not isinstance(value.get(key), str) or not re.fullmatch(pattern, value[key]):
@@ -54,9 +60,10 @@ def decode(raw):
 
 class Client:
     """One explicitly selected serial connection; no automatic retry or port probing."""
-    def __init__(self, port, expected=None, timeout=3.0):
+    def __init__(self, port, expected=None, timeout=3.0, expected_build=None):
         self.port = port
         self.expected = expected
+        self.expected_build = expected_build
         self.timeout = timeout
         self.hello = None
 
@@ -87,16 +94,21 @@ class Client:
             raise ProtocolError("unexpected high-water")
         if self.expected is not None and receipt["supervisor"] != self.expected:
             raise ProtocolError("supervisor identity mismatch")
+        if self.expected_build is not None and receipt["build"] != self.expected_build:
+            raise ProtocolError("firmware build mismatch")
         if self.hello is not None and any(receipt[key] != self.hello[key]
                                           for key in ("supervisor", "session", "build", "profile")):
             raise ProtocolError("device identity/session changed; stop and rediscover")
         return receipt
 
     def run(self, operation, channel=0):
+        if operation not in {"probe", "ping", "list", "status"}:
+            raise ProtocolError("operation unavailable in USB-only diagnostic")
         if operation != "probe" and self.expected is None:
             raise ProtocolError("expected supervisor identity required")
         self.hello = None
-        self.hello = self.exchange(1, "HELLO")
+        # HELLO is replay-exempt; unpredictable correlation ID rejects stale buffered HELLO.
+        self.hello = self.exchange(secrets.randbelow(MAX_ID) + 1, "HELLO")
         if operation == "probe":
             return self.hello
         next_id = self.hello["high_water"] + 1
@@ -139,6 +151,7 @@ def parser():
         sp = sub.add_parser(name)
         sp.add_argument("--port", required=True, help="explicitly verified supervisor port")
         sp.add_argument("--expect-id", required=name != "probe")
+        sp.add_argument("--expect-build", help="expected 64 lowercase hex ELF SHA-256 from verified manifest")
         sp.add_argument("--json", action="store_true", help="JSON output (default)")
         if name == "status":
             sp.add_argument("channel", type=int, choices=range(1, 9))
@@ -155,8 +168,10 @@ def main(argv=None):
             expected = args.expect_id
             if expected is not None and not re.fullmatch(r"[0-9a-f]{12}", expected):
                 raise ProtocolError("--expect-id must be the 12 lowercase hex characters from HELLO")
+            if args.expect_build is not None and not re.fullmatch(r"[0-9a-f]{64}", args.expect_build):
+                raise ProtocolError("--expect-build must be the 64 lowercase hex ELF hash")
             with open_explicit(args.port) as connection:
-                result = Client(connection, expected).run(args.operation, getattr(args, "channel", 0))
+                result = Client(connection, expected, expected_build=args.expect_build).run(args.operation, getattr(args, "channel", 0))
         print(json.dumps(result, indent=2))
         return 0
     except (ProtocolError, OSError, ImportError, ValueError) as exc:
