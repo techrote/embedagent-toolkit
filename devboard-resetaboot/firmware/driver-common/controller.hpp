@@ -45,10 +45,10 @@ template<class IO> class Controller {
         if(!io_.apply(lines())) { fail(); return false; }
         return true;
     }
-    bool send(Event e,const char* override_result=nullptr) {
+    bool send(Event e,const char* override_result=nullptr,bool disclose=false) {
         if(failed_) return false;
         Receipt r{e,override_result,seq_.high_water(),active_,lines(),
-                  e.result!=Result::started,enabled_,ticket_};
+                  e.result!=Result::started,enabled_,disclose?ticket_:""};
         if(!io_.send(r)) { fail(); return false; }
         return true;
     }
@@ -71,6 +71,7 @@ template<class IO> class Controller {
     void handle(std::string_view line,std::uint64_t now) {
         if(line.empty()) { invalidate(); return; }
         if(line.back()=='\r') line.remove_suffix(1);
+        if(line.find('\r')!=std::string_view::npos) { invalid(); return; }
         if(line.substr(0,5)!="RAB2 ") { invalid(); return; }
         line.remove_prefix(5);
         auto split=line.find(' ');
@@ -95,7 +96,7 @@ template<class IO> class Controller {
             io_.new_ticket(ticket_);
             if(std::strlen(ticket_)!=16) { fail(); return; }
             grant_=true; grant_start_=now;
-            send(seq_.submit(c,now)); return;
+            send(seq_.submit(c,now),nullptr,true); return;
         }
         if(ticket_[0]=='\0' || token!=ticket_) {
             send({c.id,c.channel,Result::invalid,0},"SESSION_REQUIRED"); return;

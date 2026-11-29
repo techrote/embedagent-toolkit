@@ -1,0 +1,77 @@
+name: Resetaboot isolated driver qualification
+on:
+  pull_request:
+    paths:
+      - 'devboard-resetaboot/firmware/driver-*/**'
+      - 'devboard-resetaboot/firmware/supervisor/**'
+      - 'devboard-resetaboot/firmware/core/**'
+      - '.github/workflows/resetaboot-driver.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mock:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: cmake -S devboard-resetaboot/firmware/driver-tests -B driver-build -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build driver-build --config Debug
+      - run: ctest --test-dir driver-build -C Debug --output-on-failure
+  c3:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: driver-fixture
+            image: resetaboot_driver_fixture
+            profile: c3-supermini-driver-fixture-disabled
+            flags: '-DRESETABOOT_FIXTURE_ENABLE=OFF'
+          - project: driver-fixture
+            image: resetaboot_driver_fixture
+            profile: c3-supermini-driver-fixture
+            flags: '-DRESETABOOT_FIXTURE_ENABLE=ON'
+          - project: supervisor
+            image: resetaboot_supervisor
+            profile: c3-supermini-supervisor-disabled
+            flags: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4.2
+          target: esp32c3
+          path: devboard-resetaboot/firmware/${{ matrix.project }}
+          command: idf.py ${{ matrix.flags }} build
+      - name: Build exact-source manifest
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+          IMAGE: ${{ matrix.image }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          source_sha=$(git rev-parse HEAD)
+          cd "devboard-resetaboot/firmware/$PROJECT/build"
+          printf 'source=%s\nprofile=%s\nesp-idf=v5.4.2\nevidence=BUILD_ONLY\ntarget_authorized=false\n' "$source_sha" "$PROFILE" > qualification-source.txt
+          sha256sum "$IMAGE.elf" >> qualification-source.txt
+          sha256sum "$IMAGE.bin" bootloader/bootloader.bin partition_table/partition-table.bin flash_args flasher_args.json qualification-source.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resetaboot-${{ matrix.profile }}-${{ github.event.pull_request.head.sha || github.sha }}
+          if-no-files-found: error
+          path: |
+            devboard-resetaboot/firmware/${{ matrix.project }}/build/${{ matrix.image }}.bin
+            devboard-resetaboot/firmware/${{ matrix.project }}/build/bootloader/bootloader.bin
+            devboard-resetaboot/firmware/${{ matrix.project }}/build/partition_table/partition-table.bin
+            devboard-resetaboot/firmware/${{ matrix.project }}/build/flash_args
+            devboard-resetaboot/firmware/${{ matrix.project }}/build/flasher_args.json
+            devboard-resetaboot/firmware/${{ matrix.project }}/build/qualification-source.txt
+            devboard-resetaboot/firmware/${{ matrix.project }}/build/SHA256SUMS
