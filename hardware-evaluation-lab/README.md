@@ -1,6 +1,6 @@
 # Hardware Evaluation Laboratory (HWLAB)
 
-Status: programme bootstrap, 29 November 2026. No executable implementation or physical qualification is implied by this charter. Parent tracker: [#13](https://github.com/techrote/embedagent-toolkit/issues/13).
+Status: v0.1 implementation candidate, 29 November 2026. Mock-only qualification; physical execution and independent review remain outstanding. Parent tracker: [#13](https://github.com/techrote/embedagent-toolkit/issues/13).
 
 ## Responsibility
 
@@ -32,16 +32,16 @@ A campaign definition can be shared; a local binding cannot be inferred from it.
 
 M0 must establish the contracts before irreversible integration decisions. M1 adapters and executor can proceed in parallel against frozen mock interfaces. M2 must not claim a qualified boardctl path until Resetaboot supplies one. M3 requires separately authorized, positively identified hardware. M4 reuses the verified runner and campaign format, not copied per-instrument scripts.
 
-## Proposed interface (not yet implemented)
+## Implemented source candidate
 
 ```text
-hwlab doctor
-hwlab inventory --json
-hwlab validate campaign.json
-hwlab plan campaign.json --binding local-binding.json
-hwlab run campaign.json --binding local-binding.json --dry-run
-hwlab replay receipt-directory
-hwlab export receipt-directory --redacted
+python hwlab.py doctor
+python hwlab.py inventory
+python hwlab.py validate campaigns/microvox.json
+python hwlab.py plan campaigns/microvox.json
+python hwlab.py run campaigns/microvox.json --mock --out private-attempts
+python hwlab.py replay receipt-directory
+python hwlab.py export receipt-directory
 ```
 
 Real execution requires explicit local authorization, a target-exclusive lease, and a valid capability/action set. Read-only inventory must avoid opening control lines or triggering DTR/RTS unless known safe. Do not assume USB port names, automatic audio endpoint selection or device ownership.
@@ -59,3 +59,7 @@ Record campaign/version, application SHA/tree, approved image and archive hashes
 Public code, generic manifests and synthetic fixtures only. Real serial identifiers, machine paths, logs, captures and local authorization bindings remain local/private; optional humacceptance linkage requires explicit permission. No eFuse/security changes, destructive erase, guessed ports, arbitrary GPIO, power switching, unsolicited recording, remote shell or public endpoint. Stop on identity/authorization/lease/flash integrity mismatch or unsafe recovery. Do not expand the hardware scope to mains or unrelated equipment.
 
 Read [the kickoff mission](KICKOFF.md) and the existing Resetaboot [agent instructions](../devboard-resetaboot/AGENTS.md). Use Draft/HOLD and independent exact-head review; no physical PASS without real evidence.
+
+## v0.1 execution boundary
+
+See [local Windows guide](LOCAL-WINDOWS.md) and [binding template](binding.example.json). Both 39-step pilot manifests pin the software-qualified artifacts and all 17 comparative corpus items. The Windows adapter supports exact-ID application CDC/UAC trials only after owner-managed verified installation. Automated reset, boot and flash are blocked until Resetaboot has qualified actuation/lease integration; no live testing is performed by hosted CI. Reconnect/pressure/suspend, precise aligned timing, strict source continuity and owner listening remain separate physical gates. The source ZIP is mock-qualified using the literal PR head; do not mistake a source evaluator for an installable firmware or a physical result.
