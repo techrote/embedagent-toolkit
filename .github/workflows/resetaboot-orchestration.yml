@@ -1,0 +1,35 @@
+name: Resetaboot orchestration mock
+on:
+  pull_request:
+    paths:
+      - 'devboard-resetaboot/host/boardtxn*.py'
+      - 'devboard-resetaboot/host/orchestration_tests/**'
+      - 'devboard-resetaboot/docs/orchestration*'
+      - '.github/workflows/resetaboot-orchestration.yml'
+permissions:
+  contents: read
+jobs:
+  mock:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Record exact tested source
+        run: git rev-parse HEAD
+      - name: Test mock host transaction
+        run: python -m unittest discover -s devboard-resetaboot/host/orchestration_tests -v
+      - name: Install pinned planner compatibility dependency
+        run: python -m pip install esptool==4.9.0
+      - name: Offline esptool CLI help check (no serial)
+        run: python devboard-resetaboot/host/orchestration_tests/check_esptool_help.py
+      - name: Run MOCK example
+        run: python devboard-resetaboot/host/boardtxn.py demo
