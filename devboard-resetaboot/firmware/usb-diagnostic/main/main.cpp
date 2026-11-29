@@ -62,8 +62,13 @@ extern "C" void app_main() {
     Framer framing;
     Sequencer model; // immutable zero mask; hardware actuation is entirely absent.
     std::uint8_t bytes[64]{};
+    std::int64_t last_byte_us = esp_timer_get_time();
     for(;;) {
         const int count=usb_serial_jtag_read_bytes(bytes,sizeof bytes,pdMS_TO_TICKS(max_wait_ms));
+        const auto received_us = esp_timer_get_time();
+        // An idle partial frame is poisoned, not reset to an executable suffix.
+        if (received_us - last_byte_us >= 1000000) framing.discard_until_lf();
+        if (count > 0) last_byte_us = received_us;
         for(int i=0;i<count;++i) {
             Command cmd{};
             auto outcome=framing.push(bytes[i],cmd);

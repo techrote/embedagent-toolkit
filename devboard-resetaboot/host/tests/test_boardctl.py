@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 from boardctl import Client, ProtocolError, decode, parser
 
 ID = "abcdef012345"
@@ -27,6 +28,25 @@ class Fake:
         return result
 
 class Tests(unittest.TestCase):
+    def setUp(self):
+        mock = patch('boardctl.secrets.randbelow', return_value=0)
+        mock.start()
+        self.addCleanup(mock.stop)
+
+    def test_random_hello_rejects_stale(self):
+        p = Fake([receipt()])
+        with patch('boardctl.secrets.randbelow', return_value=41):
+            with self.assertRaises(ProtocolError): Client(p).run('probe')
+        self.assertEqual(p.writes, [b'42 HELLO\n'])
+
+    def test_expected_build_mismatch(self):
+        p = Fake([receipt()])
+        with self.assertRaises(ProtocolError): Client(p, ID, expected_build='b'*64).run('ping')
+        self.assertEqual(len(p.writes), 1)
+
+    def test_unknown_fields_refused(self):
+        with self.assertRaises(ProtocolError): decode(receipt(unknown=True))
+
     def test_probe_only(self):
         p = Fake([receipt()])
         self.assertEqual(Client(p).run("probe")["supervisor"], ID)

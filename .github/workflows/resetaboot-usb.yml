@@ -11,6 +11,8 @@ on:
       - '.github/workflows/resetaboot-usb.yml'
 permissions:
   contents: read
+env:
+  SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 jobs:
   host:
     strategy:
@@ -21,43 +23,150 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.SOURCE_SHA }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install CLI
-        run: python -m pip install ./devboard-resetaboot/host
-      - name: Test host
-        run: python -m unittest discover -s devboard-resetaboot/host/tests -v
+          architecture: x64
+      - name: Build host wheel and install
+        run: |
+          python -m pip install pip==25.0.1 setuptools==75.8.0 wheel==0.45.1
+          python -m pip wheel --no-build-isolation --no-deps --wheel-dir wheels ./devboard-resetaboot/host
+          python -m pip wheel --wheel-dir wheels pyserial==3.5
+          python -m pip install --no-index --find-links wheels resetaboot-boardctl==0.1.0
+      - name: Test installed host
+        run: python -I -B -m unittest discover -s devboard-resetaboot/host/tests -v
+      - name: Test package verifier with synthetic files
+        run: python -B -m unittest discover -s devboard-resetaboot/tools/tests -v
       - name: Discover without opening devices
         run: boardctl discover --json
+      - name: Build offline Windows flash wheelhouse
+        if: runner.os == 'Windows'
+        run: |
+          python -m pip wheel --no-build-isolation --wheel-dir wheels -r devboard-resetaboot/tools/usb-windows-requirements.txt
+          python -m pip install --no-index --find-links wheels -r devboard-resetaboot/tools/usb-windows-requirements.txt
+          python -m esptool version
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: resetaboot-windows-wheels-${{ env.SOURCE_SHA }}
+          path: wheels/*.whl
+          if-no-files-found: error
   c3:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v5.4.2
           target: esp32c3
           path: devboard-resetaboot/firmware/usb-diagnostic
-      - name: Record build manifest
+          command: idf.py build && idf.py --version > build/idf-version.txt && python -m esptool version > build/esptool-version.txt && riscv32-esp-elf-gcc --version > build/compiler-version.txt
+      - name: Stage build in fresh runner-owned directory
         shell: bash
         run: |
-          source_sha=$(git rev-parse HEAD)
-          cd devboard-resetaboot/firmware/usb-diagnostic/build
-          printf 'source=%s\nprofile=c3-supermini-usb-only\nesp-idf=v5.4.2\n' "$source_sha" > qualification-source.txt
-          sha256sum resetaboot_usb_diagnostic.bin bootloader/bootloader.bin partition_table/partition-table.bin flash_args > SHA256SUMS
+          set -euo pipefail
+          build=devboard-resetaboot/firmware/usb-diagnostic/build
+          stat -c '%A %U:%G %n' "$build"
+          for file in resetaboot_usb_diagnostic.bin resetaboot_usb_diagnostic.elf bootloader/bootloader.bin partition_table/partition-table.bin flash_args flasher_args.json idf-version.txt esptool-version.txt compiler-version.txt; do
+            stat -c '%A %U:%G %n' "$build/$file"
+            test -r "$build/$file"
+          done
+          cat "$build/flash_args" "$build/flasher_args.json"
+          python devboard-resetaboot/tools/usb_kit.py stage "$build" "$RUNNER_TEMP/resetaboot-firmware" "$SOURCE_SHA" "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
-          name: resetaboot-c3-usb-diagnostic-${{ github.event.pull_request.head.sha || github.sha }}
+          name: resetaboot-firmware-${{ env.SOURCE_SHA }}
+          path: ${{ runner.temp }}/resetaboot-firmware/
           if-no-files-found: error
+  package:
+    needs: [host, c3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: resetaboot-firmware-${{ env.SOURCE_SHA }}
+          path: staged
+      - uses: actions/download-artifact@v4
+        with:
+          name: resetaboot-windows-wheels-${{ env.SOURCE_SHA }}
+          path: wheels
+      - name: Assemble immutable candidate
+        shell: bash
+        run: |
+          mkdir -p delivery
+          python devboard-resetaboot/tools/usb_kit.py bundle staged wheels devboard-resetaboot delivery/resetaboot-usb-kit.zip "$SOURCE_SHA"
+          cat delivery/resetaboot-usb-kit.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resetaboot-c3-usb-kit-${{ env.SOURCE_SHA }}
           path: |
-            devboard-resetaboot/firmware/usb-diagnostic/build/resetaboot_usb_diagnostic.bin
-            devboard-resetaboot/firmware/usb-diagnostic/build/bootloader/bootloader.bin
-            devboard-resetaboot/firmware/usb-diagnostic/build/partition_table/partition-table.bin
-            devboard-resetaboot/firmware/usb-diagnostic/build/flash_args
-            devboard-resetaboot/firmware/usb-diagnostic/build/flasher_args.json
-            devboard-resetaboot/firmware/usb-diagnostic/build/qualification-source.txt
-            devboard-resetaboot/firmware/usb-diagnostic/build/SHA256SUMS
+            delivery/resetaboot-usb-kit.zip
+            delivery/resetaboot-usb-kit.zip.sha256
+          if-no-files-found: error
+  extracted:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: resetaboot-c3-usb-kit-${{ env.SOURCE_SHA }}
+          path: delivery
+      - name: Verify and extract candidate in a path with spaces
+        shell: bash
+        run: |
+          python devboard-resetaboot/tools/usb_kit.py extract delivery/resetaboot-usb-kit.zip "$RUNNER_TEMP/Resetaboot USB Kit" "$SOURCE_SHA"
+          cd "$RUNNER_TEMP/Resetaboot USB Kit"
+          python usb_kit.py verify . --source "$SOURCE_SHA"
+          python -m venv "$RUNNER_TEMP/Resetaboot USB venv"
+      - name: Offline installation and extracted tests (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/Resetaboot USB Kit"
+          py="$RUNNER_TEMP/Resetaboot USB venv/bin/python"
+          "$py" -m pip install --no-index --find-links wheels --only-binary=:all: resetaboot-boardctl==0.1.0
+          "$py" -I -B -m unittest discover -s host-tests -v
+          "$py" -m boardctl --help
+          "$py" evaluate_usb.py --help
+          python usb_kit.py verify . --source "$SOURCE_SHA"
+      - name: Offline installation and extracted tests (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Set-Location (Join-Path $env:RUNNER_TEMP 'Resetaboot USB Kit')
+          $py = Join-Path $env:RUNNER_TEMP 'Resetaboot USB venv\Scripts\python.exe'
+          & $py -m pip install --no-index --find-links wheels --only-binary=:all: resetaboot-boardctl==0.1.0 -r usb-windows-requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $py -I -B -m unittest discover -s host-tests -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $py -m esptool version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $py -m boardctl --help
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $py evaluate_usb.py --help
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $py usb_kit.py verify . --source $env:SOURCE_SHA
+          exit $LASTEXITCODE
