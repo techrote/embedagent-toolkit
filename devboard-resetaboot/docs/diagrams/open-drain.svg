@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500" role="img" aria-labelledby="title desc">
+<title id="title">One low-side MOSFET driver</title><desc id="desc">The supervisor drives the MOSFET gate through 220 ohms. The gate has a 100 kilohm pulldown to common ground. The source is grounded and the drain connects to the target signal, which has its own pullup.</desc>
+<rect width="900" height="500" fill="#f8fafc"/>
+<style>text{font-family:Arial,sans-serif;fill:#17243a;font-size:15px}.title{font-size:23px;font-weight:700}.small{font-size:13px}.bold{font-weight:700}.wire{stroke:#334155;stroke-width:2.5;fill:none;stroke-linejoin:round}.ctrl{stroke:#087e78;stroke-width:3;fill:none}.box{fill:#e1f5f2;stroke:#087e78;stroke-width:2}</style>
+<text x="450" y="34" text-anchor="middle" class="title">One low-side driver — repeat for RESET and BOOT</text>
+<rect x="24" y="205" width="145" height="68" rx="9" class="box"/>
+<text x="96" y="231" text-anchor="middle" class="bold">Supervisor</text><text x="96" y="251" text-anchor="middle" class="small">GPIO output</text>
+<path d="M169 239 H202 L212 229 L222 249 L232 229 L242 249 L252 229 L262 249 L272 239 H350 H420" class="wire"/>
+<text x="236" y="216" text-anchor="middle" class="small">220 Ω</text><circle cx="350" cy="239" r="4" fill="#334155"/>
+<path d="M350 239 V280 L340 290 L360 300 L340 310 L360 320 L340 330 L350 340 V400" class="wire"/><text x="329" y="315" text-anchor="end" class="small">100 kΩ</text>
+<rect x="420" y="190" width="148" height="100" rx="9" fill="#fff" stroke="#94a3b8" stroke-width="2"/>
+<text x="494" y="218" text-anchor="middle" class="bold">N-MOSFET</text><text x="494" y="244" text-anchor="middle" class="small">Low-side switch</text><text x="494" y="266" text-anchor="middle" class="small">Verify G/D/S pins</text>
+<text x="409" y="228" text-anchor="end" class="bold">G</text><text x="504" y="181" class="bold">D</text><text x="504" y="311" class="bold">S</text>
+<path d="M494 190 V150 H760" class="ctrl"/>
+<circle cx="650" cy="150" r="4" fill="#087e78"/>
+<path d="M650 150 V130 L640 120 L660 110 L640 100 L660 90 L640 80 L650 70 V61" class="wire"/>
+<path d="M634 61 H666" class="wire"/><text x="676" y="64" class="small">Target VDD</text><text x="669" y="107" class="small">Existing pull-up</text>
+<rect x="760" y="120" width="115" height="60" rx="8" class="box"/><text x="817" y="144" text-anchor="middle" class="bold">EN / BOOT</text><text x="817" y="163" text-anchor="middle" class="small">Active LOW</text>
+<path d="M96 273 V400 H820 M350 400 H494 M494 290 V400 M820 400 V426 M806 426 H834 M811 434 H829 M816 442 H824" class="wire"/>
+<circle cx="350" cy="400" r="4" fill="#334155"/><circle cx="494" cy="400" r="4" fill="#334155"/><circle cx="820" cy="400" r="4" fill="#334155"/>
+<text x="96" y="423" text-anchor="middle" class="small">Supervisor GND</text><text x="785" y="388" text-anchor="end" class="small">Connect to target GND</text>
+<text x="24" y="467" class="bold">GPIO LOW / high-Z → released. GPIO HIGH → target signal pulled to ground.</text><text x="24" y="487" class="small">Functional diagram, not a package pinout. Do not connect the two boards’ supply rails.</text></svg>
