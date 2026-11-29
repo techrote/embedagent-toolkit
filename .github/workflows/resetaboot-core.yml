@@ -1,0 +1,28 @@
+name: Resetaboot portable core
+on:
+  pull_request:
+    paths:
+      - 'devboard-resetaboot/**'
+      - '.github/workflows/resetaboot-core.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'devboard-resetaboot/**'
+      - '.github/workflows/resetaboot-core.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S devboard-resetaboot/firmware -B build/resetaboot
+      - name: Build
+        run: cmake --build build/resetaboot --config Debug
+      - name: Run model tests
+        run: ctest --test-dir build/resetaboot -C Debug --output-on-failure
