@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools==75.8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resetaboot-boardctl"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["pyserial==3.5"]
+description = "Read-only RESETABOOT USB commissioning CLI"
+
+[project.scripts]
+boardctl = "boardctl:main"
+
+[tool.setuptools]
+py-modules = ["boardctl"]

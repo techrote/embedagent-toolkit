@@ -1,0 +1,12 @@
+esptool==4.9.0
+pyserial==3.5
+bitstring==4.3.1
+bitarray==3.3.1
+cryptography==44.0.3
+cffi==1.17.1
+pycparser==2.22
+ecdsa==0.19.1
+six==1.17.0
+reedsolo==1.7.0
+PyYAML==6.0.2
+intelhex==2.3.0

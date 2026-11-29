@@ -15,6 +15,7 @@ A USB-serial controlled microcontroller supervisor that lets a local coding agen
 | [2 — Assemble and connect](docs/02-assemble-and-wire.md) | Illustrated driver wiring and staged electrical checks |
 | [3 — Host installation and first target](docs/03-host-and-first-target.md) | Supervisor provisioning, serial identity, read-only boot probe and reset |
 | [4 — Commission, troubleshoot and expand](docs/04-commission-and-troubleshoot.md) | Physical acceptance, recovery, multi-target scaling |
+| [SuperMini USB-only commissioning](docs/05-supermini-usb-only.md) | Initial diagnostic image and host probe; no target wiring |
 | [Agent work instructions](AGENTS.md) | Local-agent behavior, evidence and PR contract |
 | [Commissioning record template](docs/commissioning-record.md) | Owner's physical evidence and authorization, keep actual records local |
 
