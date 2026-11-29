@@ -143,6 +143,7 @@ class WindowsLive:
         self.verified = self.identified = self.installed = False
         self.command_log = []
         self.session_verified = False
+        self.log_path = None
     def check(self):
         validate_binding(self.c, self.b)
         e = {"HWLAB_PORT": self.b["port"], "HWLAB_SERIAL": self.b["serial_pnp_id"],
@@ -152,8 +153,8 @@ class WindowsLive:
         return obs
     def open(self):
         require(self.verified and self.identified and self.installed, "installation gate missing")
-        self.check()
         if self.cdc is None:
+            self.check()
             import serial
             # DTR is intentionally asserted for the application control session; never ROM/reset.
             s = serial.Serial(port=None, baudrate=115200, timeout=.1, write_timeout=2,
@@ -167,9 +168,14 @@ class WindowsLive:
             time.sleep(.25)
             self.check()
             first = self.cdc.command("STATUS")
-            self.command_log.append(first)
+            self.record(first)
             self.status(first)
             self.session_verified = True
+    def record(self, reply):
+        self.command_log.append(reply)
+        if self.log_path is not None:
+            with self.log_path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(reply, allow_nan=False)+"\n")
     def status(self, reply):
         require(reply["outcome"] == "OK" and reply["detail"].startswith("STATUS "), "STATUS refused")
         fields = {}
@@ -190,8 +196,12 @@ class WindowsLive:
     def send(self, command, expect="OK"):
         self.open()
         self.check()
-        result = self.cdc.command(command)
-        self.command_log.append(result)
+        try:
+            result = self.cdc.command(command)
+        except (Exception, KeyboardInterrupt) as e:
+            self.record({"command":command,"error":type(e).__name__,"reason":str(e)[:1000],"time_ns":time.monotonic_ns()})
+            raise
+        self.record(result)
         require(result["outcome"] == expect, "unexpected command outcome")
         if command == "STATUS":
             result["telemetry"] = self.status(result)
@@ -251,8 +261,15 @@ class WindowsLive:
             self.send(control+" "+str(value))
         r = read_json(output.with_suffix(".receipt.json"))
         m = pcm_metrics(output)
-        require(r.get("recordingDisposition") == "PASS" and r.get("capturedFrames") == m["frames"] and
-                r.get("enoughFrames") is True and m["active_frames"] > 0, "incomplete or silent capture")
+        raw = output.with_suffix(".raw")
+        require(r.get("schema") == "usb-audio-capture-direct-v3" and r.get("mode") == "Exclusive" and
+                r.get("requestedSeconds") == s["seconds"] and r.get("recordingDisposition") == "PASS" and
+                r.get("capturedFrames") == m["frames"] and r.get("enoughFrames") is True and
+                r.get("rawPath") == raw.name and raw.stat().st_size == m["frames"]*4 and
+                r.get("rawSha256") == sha_file(raw) and m["active_frames"] > 0, "incomplete or silent capture")
+        require(r.get("waveFormat",{}).get("sampleRate") == 48000 and
+                r["waveFormat"].get("channels") == 2 and r["waveFormat"].get("bitsPerSample") == 16,
+                "recorder format mismatch")
         # Do not equate recorder success with strict source continuity or intelligibility.
         data = {"media":output.name,"metrics":m,"recorder_receipt":output.with_suffix(".receipt.json").name,
                 "recorder_start_ns":start,"replies":replies,"before":before,"after":after,
@@ -265,6 +282,7 @@ class WindowsLive:
         return "PASS","AUDIO_CAPTURE",data
     def execute(self, s, root, c):
         action=s["action"]
+        self.log_path = root/"cdc-private.jsonl"
         if action=="artifact":
             result=verify_artifact(c,self.b["artifact_zip"])
             self.recorder=recorder_files(self.b["recorder_dir"], self.b["recorder_manifest"])
