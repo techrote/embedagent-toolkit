@@ -1,0 +1,281 @@
+{
+  "schema": 1,
+  "id": "tts-lpc-speak-pilot",
+  "source": {
+    "repo": "techrote/USBaudio-ESP32S3",
+    "sha": "beb2ec2848fc8a38d6114e6a23272c74b08365f1",
+    "run": 46262599470,
+    "idf_commit": "880a203ae603d08a94d06aa01e0d6761958e5e9e"
+  },
+  "artifact": {
+    "id": 15310722092,
+    "sha256": "83f38112fd5d55dac94167b1db7a4e99e1f990996a041b7bb526584102964fd4",
+    "specimen": "TTS-02-lpc-speak",
+    "app_sha256": "1f5a31c313e1fec7019944043b96bb3c8ee31449cdc072524459fd106c3c5b4b",
+    "app_bytes": 236320
+  },
+  "device": {
+    "engine": "LPC-SPEAK",
+    "vid": "303A",
+    "pid": "80B2",
+    "sample_rate": 48000,
+    "channels": 2,
+    "sample_width": 2
+  },
+  "steps": [
+    {
+      "id": "artifact",
+      "action": "artifact"
+    },
+    {
+      "id": "inventory",
+      "action": "inventory"
+    },
+    {
+      "id": "owner-installation",
+      "action": "manual",
+      "reason": "Physical flash and recoverability verified separately under USBaudio-ESP32S3 issue 34"
+    },
+    {
+      "id": "status-start",
+      "action": "command",
+      "command": "STATUS",
+      "expect": "OK"
+    },
+    {
+      "id": "help",
+      "action": "command",
+      "command": "HELP",
+      "expect": "OK"
+    },
+    {
+      "id": "rate-default",
+      "action": "command",
+      "command": "RATE 100",
+      "expect": "OK"
+    },
+    {
+      "id": "pitch-default",
+      "action": "command",
+      "command": "PITCH 0",
+      "expect": "OK"
+    },
+    {
+      "id": "stress-default",
+      "action": "command",
+      "command": "STRESS 100",
+      "expect": "OK"
+    },
+    {
+      "id": "voice-default",
+      "action": "command",
+      "command": "VOICE 1",
+      "expect": "OK"
+    },
+    {
+      "id": "bad-command",
+      "action": "command",
+      "command": "INVALID",
+      "expect": "ERR"
+    },
+    {
+      "id": "bad-rate",
+      "action": "command",
+      "command": "RATE 999",
+      "expect": "ERR"
+    },
+    {
+      "id": "hello-world",
+      "action": "capture",
+      "command": "SAY Hello world.",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "machine-voice",
+      "action": "capture",
+      "command": "SAY The machine has found its voice.",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "seashells",
+      "action": "capture",
+      "command": "SAY She sells seashells by the seashore.",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "pangram",
+      "action": "capture",
+      "command": "SAY The quick brown fox jumps over the lazy dog.",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "signal-statement",
+      "action": "capture",
+      "command": "SAY The signal is ready.",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "signal-question",
+      "action": "capture",
+      "command": "SAY Is the signal ready?",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "count-one-ten",
+      "action": "capture",
+      "command": "SAY Count from one to ten: one, two, three, four, five, six, seven, eight, nine, ten.",
+      "seconds": 25,
+      "controls": {}
+    },
+    {
+      "id": "word-music",
+      "action": "capture",
+      "command": "SAY The word becomes music.",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "vowel-words",
+      "action": "capture",
+      "command": "SAY Beat bit bet bat bot bought book boot bird bait bite boat boy bout.",
+      "seconds": 25,
+      "controls": {}
+    },
+    {
+      "id": "consonant-words",
+      "action": "capture",
+      "command": "SAY Pat bat, tan Dan, coat goat, fan van, sip zip, thin then, ship vision, chin gin.",
+      "seconds": 25,
+      "controls": {}
+    },
+    {
+      "id": "punctuation",
+      "action": "capture",
+      "command": "SAY Ready, steady, speak; pause. Are we ready? Yes!",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "long-phrase",
+      "action": "capture",
+      "command": "SAY A small offline speech instrument should remain responsive while it receives commands, changes voice settings, survives stream transitions, and continues to produce bounded deterministic audio without relying on a network connection.",
+      "seconds": 40,
+      "controls": {}
+    },
+    {
+      "id": "phoneme-vowels",
+      "action": "capture",
+      "command": "PHON IY1 IH1 EH1 AE1 AA1 AO1 UH1 UW1 ER1 EY1 AY1 OW1 OY1 AW1",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "phoneme-consonants",
+      "action": "capture",
+      "command": "PHON P B T D K G F V TH DH S Z SH ZH CH JH M N NG L R W Y HH",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "phoneme-diphthongs",
+      "action": "capture",
+      "command": "PHON EY1 AY1 OW1 OY1 AW1 PAU EY2 AY2 OW2 OY2 AW2",
+      "seconds": 18,
+      "controls": {}
+    },
+    {
+      "id": "pitched-vowels-high",
+      "action": "capture",
+      "command": "PHON AA1 IY2 OW1 UW2 AE1 ER2",
+      "seconds": 18,
+      "controls": {
+        "RATE": 70,
+        "PITCH": 700,
+        "STRESS": 170,
+        "VOICE": 2
+      }
+    },
+    {
+      "id": "pitched-vowels-low",
+      "action": "capture",
+      "command": "PHON UW2 AO1 AA2 ER1 IY2",
+      "seconds": 18,
+      "controls": {
+        "RATE": 145,
+        "PITCH": -500,
+        "STRESS": 150,
+        "VOICE": 0
+      }
+    },
+    {
+      "id": "cancel-trial",
+      "action": "capture",
+      "command": "SAY A small offline speech instrument should remain responsive while it receives commands, changes voice settings, survives stream transitions, and continues to produce bounded deterministic audio without relying on a network connection.",
+      "seconds": 18,
+      "controls": {},
+      "cancel_after": 1
+    },
+    {
+      "id": "restart-trial",
+      "action": "capture",
+      "command": "SAY Hello world.",
+      "seconds": 12,
+      "controls": {}
+    },
+    {
+      "id": "queue-pressure",
+      "action": "manual",
+      "reason": "Owner local engineer verifies overlapping command admission and BUSY with protocol-v2 correlation; not automated by single-in-flight adapter"
+    },
+    {
+      "id": "overlong-input",
+      "action": "manual",
+      "reason": "Owner local engineer exercises 384-plus-byte line and verifies LINE_TOO_LONG; runner deliberately refuses such writes"
+    },
+    {
+      "id": "cdc-reconnect",
+      "action": "manual",
+      "reason": "Owner verifies CDC replacement, partial-line and stale-session isolation with separate authorized trial"
+    },
+    {
+      "id": "usb-reconnect",
+      "action": "manual",
+      "reason": "Owner verifies actual USB removal and fresh identity before any new local campaign"
+    },
+    {
+      "id": "stream-transitions",
+      "action": "manual",
+      "reason": "Owner verifies alternate setting stop/start and suspend/resume separately"
+    },
+    {
+      "id": "endurance",
+      "action": "endurance",
+      "command": "SAY The machine can speak without a network connection.",
+      "seconds": 1800,
+      "controls": {}
+    },
+    {
+      "id": "status-end",
+      "action": "command",
+      "command": "STATUS",
+      "expect": "OK"
+    },
+    {
+      "id": "cancel-end",
+      "action": "command",
+      "command": "CANCEL",
+      "expect": "OK"
+    },
+    {
+      "id": "owner-listening",
+      "action": "manual",
+      "reason": "Record human listening separately; no inference from nonzero audio"
+    }
+  ]
+}

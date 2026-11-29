@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "campaign_sha256": "REPLACE_WITH_VALIDATE_OUTPUT",
+  "device_alias": "s3-authorized",
+  "expires_utc": "2000-01-01T00:00:00Z",
+  "authorized_actions": [
+    "open-cdc",
+    "send-tts",
+    "capture-uac"
+  ],
+  "owner_confirmation": "NOT_AUTHORIZED",
+  "port": "COM_REPLACE",
+  "serial_pnp_id": "REPLACE",
+  "usb_pnp_id": "REPLACE",
+  "audio_pnp_id": "REPLACE",
+  "endpoint_id": "REPLACE",
+  "artifact_zip": "REPLACE",
+  "recorder_dir": "REPLACE",
+  "recorder_manifest": {
+    "UsbAudioCapture.exe": "REPLACE_WITH_HASH_AND_ADD_EVERY_FILE"
+  },
+  "installation_attestation": {
+    "source_sha": "REPLACE",
+    "app_sha256": "REPLACE",
+    "recovery_plan": "REPLACE",
+    "owner_verified": false
+  }
+}

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+private/
+attempts/
+*.binding.json
+*-binding.json
+attempt-*/
+*.wav
+*.raw
+*.zip

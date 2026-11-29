@@ -1,0 +1,48 @@
+name: HWLAB mock qualification
+on:
+  pull_request:
+    paths:
+      - 'hardware-evaluation-lab/**'
+      - '.github/workflows/hwlab-mock.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluator:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      HWLAB_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.HWLAB_HEAD }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Literal-head and native mock tests
+        run: |
+          test "$(git rev-parse HEAD)" = "$HWLAB_HEAD"
+          cd hardware-evaluation-lab
+          python -m unittest -v test_hwlab
+          python hwlab.py doctor
+          python hwlab.py validate campaigns/microvox.json
+          python hwlab.py validate campaigns/lpc-speak.json
+      - name: Build source evaluator and re-run extracted tests
+        run: |
+          mkdir -p out
+          python hardware-evaluation-lab/pack.py --head "$HWLAB_HEAD" --out out/HWLAB-evaluator.zip | tee out/package-receipt.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HWLAB-evaluator-${{ matrix.os }}
+          path: out/
+          if-no-files-found: error
